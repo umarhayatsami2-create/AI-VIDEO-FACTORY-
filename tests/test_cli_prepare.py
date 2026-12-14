@@ -45,3 +45,25 @@ def test_prepare_records_failures_without_creating_script(tmp_path: Path, monkey
 
 def test_prepare_rejects_unreasonable_limit(tmp_path: Path):
     assert cli.prepare(tmp_path / "factory.sqlite3", tmp_path / "scripts", 21) == 1
+
+def test_prepare_skips_media_pages_and_fills_requested_limit(tmp_path: Path, monkeypatch):
+    database = tmp_path / "factory.sqlite3"
+    output = tmp_path / "scripts"
+    ledger = Ledger(database)
+    topics = [
+        {"url": "https://www.bbc.co.uk/iplayer/episode/abc", "title": "TV episode"},
+        {"url": "https://www.bbc.co.uk/sounds/play/xyz", "title": "Audio episode"},
+        {"url": "https://news.example/story-one", "title": "Readable article one"},
+        {"url": "https://news.example/story-two", "title": "Readable article two"},
+    ]
+    monkeypatch.setattr(Ledger, "recent_topics", lambda self, limit=30: topics)
+    def packet_for(url):
+        return SourcePacket(
+            url, "Readable article", "Summary",
+            ("Officials announced a new public project on Monday. The project will connect several districts across the city.",),
+        )
+    monkeypatch.setattr(cli, "fetch_source", packet_for)
+
+    assert cli.prepare(database, output, 2) == 0
+    assert len(ledger.pending_scripts()) == 2
+    assert all("news.example" in item["source_url"] for item in ledger.pending_scripts())
