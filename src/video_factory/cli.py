@@ -180,7 +180,7 @@ def main() -> int:
     review_parser.add_argument("--narration-file", type=Path, help="Final reviewed narration text; required for approval.")
     voice_parser = subparsers.add_parser("voice", help="Generate WAV narration from approved text with Piper.")
     voice_parser.add_argument("--script-id", type=int, required=True)
-    voice_parser.add_argument("--model", type=Path, required=True)
+    voice_parser.add_argument("--model", type=Path, default=Path("models/piper/voice.onnx"))
     voice_parser.add_argument("--output", type=Path, default=Path("output/narration.wav"))
     voice_parser.add_argument("--executable", default="piper")
     args = parser.parse_args()
