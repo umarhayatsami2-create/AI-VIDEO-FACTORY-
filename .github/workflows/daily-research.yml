@@ -57,6 +57,10 @@ jobs:
         run: |
           video-factory --config config/settings.example.toml --database data/factory.sqlite3 research
 
+      - name: Add the source-checked AI story to the human review queue
+        run: |
+          python scripts/seed_review_story.py --database data/factory.sqlite3
+
       - name: Prepare source-linked drafts for human review
         if: always() && steps.install.outcome == 'success'
         run: |
