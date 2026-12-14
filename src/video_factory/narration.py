@@ -29,7 +29,7 @@ def synthesize_speech(
         raise ValueError("Piper output must use a .wav extension")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
-        [command, "--model", str(model_path), "--output_file", str(output_path)],
+        [command, "-m", str(model_path), "-f", str(output_path)],
         input=clean_text + "\n",
         text=True,
         capture_output=True,
