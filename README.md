@@ -23,9 +23,7 @@ A Python-based foundation for a zero-budget automated video production system.
 
 ## Current implementation status
 
-This repository is at the foundation stage. It currently includes configuration validation, a diagnostic CLI, a production-plan preview, and basic tests.
-
-**Full daily automation is not active yet.** The English Piper voice has successfully generated and validated a real WAV sample in GitHub Actions. The first end-to-end vertical MP4 smoke test has passed in GitHub Actions: Piper generated narration, Python created original artwork, subtitles were added, FFmpeg rendered the MP4, and ffprobe validated the file. The sample and its assets are stored as a temporary Actions artifact. Google Drive upload, public publishing, dashboard, and daily scheduled production remain disabled until their integrations and permissions are implemented and verified.
+**Full daily video production is not active yet.** The English Piper voice has successfully generated and validated a real WAV sample in GitHub Actions. The first end-to-end vertical MP4 smoke test has passed: Piper generated narration, Python created original artwork, subtitles were added, FFmpeg rendered the MP4, and ffprobe validated the file. A separate free GitHub Actions workflow now runs RSS topic research daily at 02:00 Pakistan time (UTC+5), deduplicates candidates in SQLite, and saves a Markdown report plus database as a seven-day artifact. This research workflow has passed its first live run. It only collects candidate topics; it does not fact-check or approve scripts. Three-video daily production, Google Drive upload, public publishing, and the remote dashboard are not active yet.
 
 ## Technology choices
 
@@ -79,11 +77,11 @@ Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` sect
 
 ## Planned implementation sequence
 
-1. Production data model, run ledger, and safe configuration.
-2. Fresh-topic research with source capture and deduplication.
+1. Production data model, run ledger, and safe configuration — implemented.
+2. Fresh-topic RSS research, source capture, deduplication, and daily GitHub Actions schedule — implemented and first run passed.
 3. Script drafting and verifiable fact-checking.
-4. Piper narration and deterministic visual generation.
-5. FFmpeg assembly, subtitles, and output validation.
+4. Piper narration and deterministic visual generation — real voice and visual smoke tests passed.
+5. FFmpeg assembly, subtitles, and output validation — first end-to-end MP4 smoke test passed.
 6. Google Drive upload and retention handling.
 7. Official platform publishing integrations and quota-aware retries.
 8. Remote status dashboard and operational alerts.
