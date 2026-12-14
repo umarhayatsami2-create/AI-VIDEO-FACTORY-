@@ -17,6 +17,9 @@ feed_urls = [
 [narration]
 engine = "piper"
 enabled = false
+# Local model path; no model is downloaded automatically.
+model_path = "models/piper/voice.onnx"
+executable = "piper"
 
 [render]
 engine = "ffmpeg"
