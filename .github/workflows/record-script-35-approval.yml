@@ -1,0 +1,64 @@
+name: Record approved script 35
+
+on:
+  push:
+    paths:
+      - review/approvals/script-35-approved.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: topic-ledger
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project
+        run: python -m pip install -e .
+
+      - name: Restore latest topic and script ledger
+        uses: actions/cache/restore@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            topic-ledger-${{ runner.os }}-
+
+      - name: Record the user's explicit approval
+        run: |
+          video-factory --database data/factory.sqlite3 review \
+            --script-id 35 \
+            --decision approved \
+            --note "User explicitly approved Script 35 in ChatGPT on 2026-12-14." \
+            --narration-file review/approved-narration/script-35.txt
+
+      - name: Build updated review dashboard
+        run: |
+          video-factory --database data/factory.sqlite3 dashboard --output output/review-dashboard.html
+
+      - name: Persist reviewed ledger
+        uses: actions/cache/save@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+
+      - name: Preserve approval record and dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-script-35-review-${{ github.run_number }}
+          path: |
+            data/factory.sqlite3
+            output/review-dashboard.html
+          retention-days: 7
