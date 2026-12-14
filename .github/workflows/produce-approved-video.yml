@@ -48,6 +48,13 @@ jobs:
           python -m piper_tts.download_voices en_US-joe-medium --data-dir models/piper
           test -s models/piper/en_US-joe-medium.onnx
           test -s models/piper/en_US-joe-medium.onnx.json
+          # Piper's downloader does not retain MODEL_CARD; fetch the card explicitly.
+          curl --fail --location --silent --show-error \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/MODEL_CARD \
+            --output models/piper/en_US-joe-medium.MODEL_CARD
+          grep -Fq 'License: CC0' models/piper/en_US-joe-medium.MODEL_CARD
+          grep -Fq 'Finetuned from the rdh base model' models/piper/en_US-joe-medium.MODEL_CARD
+          echo "Verified the downloaded joe voice card lists CC0 and the rdh base."
 
       - name: Produce the approved vertical video
         env:
