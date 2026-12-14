@@ -1,0 +1,9 @@
+Here's a problem at the heart of modern AI: even its creators can't fully explain how these systems work inside.
+
+In a 60 Minutes interview, Anthropic CEO Dario Amodei said advanced models learn patterns from huge amounts of data in a self-organising way. He compared the process to growing a plant, not designing a bridge.
+
+That doesn't mean engineers know nothing about their systems. It means they cannot fully explain every internal process behind a model's answers and unexpected behaviour.
+
+And the uncertainty matters. In a December 10 update, Anthropic raised its risk assessment for AI automating future AI research from low to uncertain. The company said it has not fully automated AI research, but has seen models produce some improvements usable in production.
+
+So the warning isn't that AI has already escaped control. It's that understanding and safety work must keep pace with growing capabilities.
