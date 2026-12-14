@@ -10,7 +10,7 @@ from pathlib import Path
 from video_factory.config import ConfigError, load_config
 from video_factory.ledger import Ledger
 from video_factory.research import discover_topics
-from video_factory.script_brief import render_script_brief
+from video_factory.script_brief import render_script_brief\nfrom video_factory.script_draft import build_script_draft
 from video_factory.sources import fetch_source
 
 
@@ -153,7 +153,7 @@ def main() -> int:
     brief_parser = subparsers.add_parser("brief", help="Create a source-backed, unverified script brief.")
     brief_parser.add_argument("--url", required=True, help="HTTPS article URL.")
     brief_parser.add_argument("--output", type=Path, default=Path("output/research-brief.md"))
-    args = parser.parse_args()
+    draft_parser = subparsers.add_parser("draft", help="Create a source-linked, unverified short-video script draft.")\n    draft_parser.add_argument("--url", required=True, help="HTTPS article URL.")\n    draft_parser.add_argument("--output", type=Path, default=Path("output/script-draft.md"))\n    args = parser.parse_args()
 
     if args.command == "doctor":
         return doctor(args.config)
