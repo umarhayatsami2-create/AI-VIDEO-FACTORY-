@@ -13,6 +13,8 @@ from video_factory.script_brief import render_script_brief
 from video_factory.script_draft import build_script_draft
 from video_factory.sources import fetch_source
 from video_factory.narration import synthesize_speech
+from video_factory.render import render_vertical_video, wav_duration
+from video_factory.subtitles import write_srt
 
 
 def _check_command(name: str) -> str:
@@ -159,6 +161,27 @@ def voice(database: Path, script_id: int, model: Path, output: Path, executable:
     return 0
 
 
+
+def render(database: Path, script_id: int, image: Path, audio: Path,
+           output: Path, subtitles: Path | None, ffmpeg: str) -> int:
+    """Render a video using only the exact narration approved in the ledger."""
+    try:
+        script = Ledger(database).require_approved_script(script_id)
+        duration = wav_duration(audio)
+        subtitle_file = subtitles or output.with_suffix(".srt")
+        write_srt(str(script["approved_narration"]), duration, subtitle_file)
+        render_vertical_video(
+            image, audio, output, subtitle_path=subtitle_file, ffmpeg=ffmpeg
+        )
+    except (ValueError, PermissionError, FileNotFoundError, RuntimeError, OSError) as exc:
+        print(f"Video not rendered: {exc}", file=sys.stderr)
+        return 1
+    print(f"Video rendered: {output}")
+    print(f"Subtitles saved: {subtitle_file}")
+    print("Video uses the exact human-approved narration.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="video-factory")
     parser.add_argument("--config", type=Path, default=Path("config/settings.toml"))
@@ -183,6 +206,13 @@ def main() -> int:
     voice_parser.add_argument("--model", type=Path, default=Path("models/piper/voice.onnx"))
     voice_parser.add_argument("--output", type=Path, default=Path("output/narration.wav"))
     voice_parser.add_argument("--executable", default="piper")
+    render_parser = subparsers.add_parser("render", help="Render an MP4 from approved narration and a background image.")
+    render_parser.add_argument("--script-id", type=int, required=True)
+    render_parser.add_argument("--image", type=Path, required=True)
+    render_parser.add_argument("--audio", type=Path, required=True)
+    render_parser.add_argument("--output", type=Path, default=Path("output/video.mp4"))
+    render_parser.add_argument("--subtitles", type=Path, help="Optional SRT path; defaults beside the MP4.")
+    render_parser.add_argument("--ffmpeg", default="ffmpeg")
     args = parser.parse_args()
     if args.command == "doctor":
         return doctor(args.config)
@@ -198,6 +228,9 @@ def main() -> int:
         return review(args.database, args.script_id, args.decision, args.note, args.narration_file)
     if args.command == "voice":
         return voice(args.database, args.script_id, args.model, args.output, args.executable)
+    if args.command == "render":
+        return render(args.database, args.script_id, args.image, args.audio,
+                      args.output, args.subtitles, args.ffmpeg)
     return 2
 
 
