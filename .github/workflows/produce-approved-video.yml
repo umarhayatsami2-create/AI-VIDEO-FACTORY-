@@ -96,8 +96,15 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
         run: |
-          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ] || [ -z "$GOOGLE_REFRESH_TOKEN" ] || [ -z "$GOOGLE_DRIVE_FOLDER_ID" ]; then
-            echo "Google Drive OAuth secrets are not configured; keeping the GitHub artifact as the delivery copy."
+          missing=0
+          for secret_name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN GOOGLE_DRIVE_FOLDER_ID; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::warning::$secret_name is missing or empty in this workflow run."
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "Google Drive upload skipped; keeping the GitHub artifact as the delivery copy."
             exit 0
           fi
           python -m pip install -e ".[drive]"
