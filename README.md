@@ -1,1 +1,80 @@
-# AI-VIDEO-FACTORY-
+# AI Video Factory
+
+A Python-based foundation for a zero-budget automated video production system.
+
+## Project goals
+
+- Research fresh topics each day.
+- Produce a target of three original videos per day, subject to free compute and service quotas.
+- Draft and fact-check scripts with traceable sources.
+- Generate narration with Piper, visuals/animations with Blender and Python, and final renders with FFmpeg.
+- Store finished MP4s and project metadata in Google Drive.
+- Publish through official platform APIs only after the required account permissions are approved.
+- Provide reliable status reporting, retries, and quota-aware pauses.
+
+## Non-negotiable operating rules
+
+- No paid APIs, subscriptions, hosting, or trial-to-paid services.
+- Never enter payment details or trigger a charge.
+- If a free quota or platform limit is reached, pause the affected task and report it.
+- Never claim a video was uploaded or published unless the platform confirms it.
+- Keep credentials in GitHub Actions Secrets or a private local `.env` file. Never commit secrets.
+- Platform publishing depends on each platform's current API access, review, and account eligibility.
+
+## Current implementation status
+
+This repository is at the foundation stage. It currently includes configuration validation, a diagnostic CLI, a production-plan preview, and basic tests.
+
+**The automated production pipeline is not active yet.** Research, AI script generation, rendering, Google Drive upload, publishing, dashboard, and scheduled production still need implementation and real end-to-end testing. No daily workflow is enabled at this stage.
+
+## Technology choices
+
+- Python 3.11+
+- Piper TTS
+- FFmpeg / ffprobe
+- Blender and Python-generated graphics
+- GitHub Actions for free scheduled orchestration, subject to GitHub's usage limits
+- Google Drive free storage, subject to its storage quota
+- Official YouTube, Instagram, and TikTok APIs where access is granted
+
+## Quick start (local diagnostics)
+
+1. Install Python 3.11 or newer.
+2. Copy `config/settings.example.toml` to `config/settings.toml`.
+3. Install the project:
+
+   ```bash
+   python -m pip install -e .
+   ```
+
+4. Run diagnostics:
+
+   ```bash
+   video-factory doctor
+   video-factory plan
+   ```
+
+For development tests:
+
+```bash
+python -m pip install -e ".[test]"
+pytest
+```
+
+The example config deliberately leaves all external integrations disabled. Do not add credentials to the TOML file or commit your private `settings.toml`.
+
+## Planned implementation sequence
+
+1. Production data model, run ledger, and safe configuration.
+2. Fresh-topic research with source capture and deduplication.
+3. Script drafting and verifiable fact-checking.
+4. Piper narration and deterministic visual generation.
+5. FFmpeg assembly, subtitles, and output validation.
+6. Google Drive upload and retention handling.
+7. Official platform publishing integrations and quota-aware retries.
+8. Remote status dashboard and operational alerts.
+9. GitHub Actions scheduling only after the complete pipeline passes end-to-end tests.
+
+## License
+
+No license has been selected yet. Until one is added, normal copyright restrictions apply.
