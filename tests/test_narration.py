@@ -40,6 +40,25 @@ def test_invokes_piper_and_validates_output(tmp_path: Path, monkeypatch):
     assert output.is_file()
 
 
+
+def test_supports_python_module_invocation(tmp_path: Path, monkeypatch):
+    model = tmp_path / "voice.onnx"
+    model.write_bytes(b"model")
+    monkeypatch.setattr("video_factory.narration.shutil.which", lambda name: "/usr/bin/python3" if name == "python" else None)
+
+    def fake_run(command, **kwargs):
+        assert command[:3] == ["/usr/bin/python3", "-m", "piper_tts"]
+        output = Path(command[command.index("-f") + 1])
+        output.write_bytes(b"RIFF" + bytes(48))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr("video_factory.narration.subprocess.run", fake_run)
+    output = synthesize_speech(
+        "Hello", model, tmp_path / "module.wav", executable="python -m piper_tts"
+    )
+    assert output.is_file()
+
+
 def test_piper_failure_removes_partial_output(tmp_path: Path, monkeypatch):
     model = tmp_path / "voice.onnx"
     model.write_bytes(b"model")
