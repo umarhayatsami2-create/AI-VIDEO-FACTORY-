@@ -79,7 +79,7 @@ Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` sect
 
 1. Production data model, run ledger, and safe configuration — implemented.
 2. Fresh-topic RSS research, source capture, deduplication, and daily GitHub Actions schedule — implemented and first run passed.
-3. Automatic source-led script preparation — implemented: up to five recent candidates are converted into pending-review drafts, with source deduplication and private-network URL protections. Drafts are not AI-generated or fact-checked and remain locked pending human approval.
+3. Automatic source-led script preparation — implemented: up to five readable article candidates are converted into pending-review drafts; audio/video programme pages are skipped, and the queue scans further back to fill the requested count. Source deduplication and private-network URL protections are enabled. Drafts are not AI-generated or fact-checked and remain locked pending human approval.
 4. Script review dashboard and manual approval workflow — implemented; approval requires final reviewed narration and decisions are immutable. Independent claim corroboration remains a human task.
 5. Piper narration and deterministic visual generation — real voice and visual smoke tests passed.
 6. Approval-gated production command: Piper narration, original Pillow artwork, SRT captions, FFmpeg MP4 — implemented; automated cloud run awaits an approved-script end-to-end test.
