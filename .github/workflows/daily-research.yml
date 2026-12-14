@@ -11,8 +11,10 @@ on:
       - src/video_factory/research.py
       - src/video_factory/sources.py
       - src/video_factory/script_draft.py
+      - src/video_factory/review_dashboard.py
       - src/video_factory/ledger.py
       - src/video_factory/cli.py
+      - tests/test_review_dashboard.py
       - config/settings.example.toml
       - pyproject.toml
 
@@ -57,6 +59,11 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: |
           video-factory --config config/settings.example.toml --database data/factory.sqlite3 prepare --limit 5 --output-dir output/scripts
+
+      - name: Build the read-only script review dashboard
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          video-factory --config config/settings.example.toml --database data/factory.sqlite3 dashboard --output output/review-dashboard.html
 
       - name: Export a readable research report
         if: always()
@@ -163,6 +170,7 @@ jobs:
             data/factory.sqlite3
             output/daily-research-report.md
             output/review-queue.md
+            output/review-dashboard.html
             output/scripts/*.md
           if-no-files-found: warn
           retention-days: 7
