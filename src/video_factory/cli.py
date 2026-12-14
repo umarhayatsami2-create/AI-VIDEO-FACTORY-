@@ -205,7 +205,7 @@ def main() -> int:
     voice_parser.add_argument("--script-id", type=int, required=True)
     voice_parser.add_argument("--model", type=Path, default=Path("models/piper/en_US-mike-medium.onnx"))
     voice_parser.add_argument("--output", type=Path, default=Path("output/narration.wav"))
-    voice_parser.add_argument("--executable", default="piper")
+    voice_parser.add_argument("--executable", default="python -m piper_tts")
     render_parser = subparsers.add_parser("render", help="Render an MP4 from approved narration and a background image.")
     render_parser.add_argument("--script-id", type=int, required=True)
     render_parser.add_argument("--image", type=Path, required=True)
