@@ -91,7 +91,7 @@ jobs:
       - name: Preserve finished video and project files
         uses: actions/upload-artifact@v4
         with:
-          name: approved-video-script-${{ github.event_name == 'workflow_run' && '35' || inputs.script_id }}-${{ github.run_number }}
-          path: output/videos/script-${{ github.event_name == 'workflow_run' && '35' || inputs.script_id }}
+          name: approved-video-script-${{ github.event_name != 'workflow_dispatch' && '35' || inputs.script_id }}-${{ github.run_number }}
+          path: output/videos/script-${{ github.event_name != 'workflow_dispatch' && '35' || inputs.script_id }}
           if-no-files-found: error
           retention-days: 7
