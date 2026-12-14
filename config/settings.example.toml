@@ -1,14 +1,18 @@
 [production]
-# The target is three videos per daily run. Actual output depends on free
-# compute, storage, research, and platform quotas.
+# Target only; actual output depends on free compute and service quotas.
 videos_per_day = 3
 output_dir = "output"
 temporary_dir = "temp"
 timezone = "Asia/Karachi"
 
 [research]
-# Research providers will be configured in a later implementation stage.
-enabled = false
+# Research can be run manually with: video-factory research
+enabled = true
+feed_urls = [
+  "https://feeds.bbci.co.uk/news/world/rss.xml",
+  "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+  "https://feeds.bbci.co.uk/news/technology/rss.xml",
+]
 
 [narration]
 engine = "piper"
