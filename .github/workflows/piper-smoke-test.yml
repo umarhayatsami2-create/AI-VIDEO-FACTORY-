@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
       - name: Install free production dependencies
         run: |
-          python -m pip install "piper-tts>=1.4" "Pillow>=10.0"
+          python -m pip install -e . "piper-tts>=1.4" "Pillow>=10.0"
           sudo apt-get update
           sudo apt-get install -y ffmpeg
       - name: Download the selected English voice
