@@ -7,6 +7,11 @@ on:
         description: "ID of a script already approved in the review workflow"
         required: true
         type: string
+  workflow_run:
+    workflows:
+      - Record approved script 35
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ concurrency:
 
 jobs:
   produce:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -58,7 +64,7 @@ jobs:
 
       - name: Produce the approved vertical video
         env:
-          SCRIPT_ID: ${{ inputs.script_id }}
+          SCRIPT_ID: ${{ github.event_name == 'workflow_run' && '35' || inputs.script_id }}
         run: |
           case "$SCRIPT_ID" in
             ''|*[!0-9]*) echo "Script ID must be a positive integer."; exit 1 ;;
@@ -82,7 +88,7 @@ jobs:
       - name: Preserve finished video and project files
         uses: actions/upload-artifact@v4
         with:
-          name: approved-video-script-${{ inputs.script_id }}-${{ github.run_number }}
-          path: output/videos/script-${{ inputs.script_id }}
+          name: approved-video-script-${{ github.event_name == 'workflow_run' && '35' || inputs.script_id }}-${{ github.run_number }}
+          path: output/videos/script-${{ github.event_name == 'workflow_run' && '35' || inputs.script_id }}
           if-no-files-found: error
           retention-days: 7
