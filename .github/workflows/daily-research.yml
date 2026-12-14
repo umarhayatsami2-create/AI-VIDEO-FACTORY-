@@ -75,6 +75,7 @@ jobs:
               "Candidate topics only. This report is not a fact-check or an approved script.",
               "",
           ]
+          scripts = []
           if db_path.exists():
               with sqlite3.connect(db_path) as db:
                   db.row_factory = sqlite3.Row
@@ -83,6 +84,9 @@ jobs:
                   ).fetchall()
                   topics = db.execute(
                       "SELECT title, url, source, published_at, discovered_at FROM topics ORDER BY discovered_at DESC LIMIT 30"
+                  ).fetchall()
+                  scripts = db.execute(
+                      "SELECT script_id, title, source_url, status, created_at, content FROM scripts ORDER BY script_id DESC LIMIT 50"
                   ).fetchall()
               if runs:
                   run = runs[0]
@@ -93,9 +97,6 @@ jobs:
                       f"Result: {run['message'] or 'No details'}",
                       "",
                   ]
-              scripts = db.execute(
-                  "SELECT script_id, title, source_url, status, created_at, content FROM scripts ORDER BY script_id DESC LIMIT 50"
-              ).fetchall()
               lines += [f"## Recent candidates ({len(topics)})", ""]
               for topic in topics:
                   lines += [
@@ -129,10 +130,10 @@ jobs:
                   queue_lines += [
                       "---",
                       "",
-                      f"## Script ${script['script_id']}: ${script['title']}",
-                      f"- Review status: ${script['status']}",
-                      f"- Source: ${script['source_url']}",
-                      f"- Created: ${script['created_at']}",
+                      f"## Script {script['script_id']}: {script['title']}",
+                      f"- Review status: {script['status']}",
+                      f"- Source: {script['source_url']}",
+                      f"- Created: {script['created_at']}",
                       "",
                       script["content"],
                       "",
