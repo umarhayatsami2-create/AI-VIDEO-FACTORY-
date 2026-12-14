@@ -25,7 +25,7 @@ A Python-based foundation for a zero-budget automated video production system.
 
 This repository is at the foundation stage. It currently includes configuration validation, a diagnostic CLI, a production-plan preview, and basic tests.
 
-**Full daily automation is not active yet.** The English Piper voice has successfully generated and validated a real WAV sample in GitHub Actions. A first end-to-end MP4 workflow is now being tested. Google Drive upload, public publishing, dashboard, and daily scheduled production remain disabled until their integrations and permissions are implemented and verified.
+**Full daily automation is not active yet.** The English Piper voice has successfully generated and validated a real WAV sample in GitHub Actions. The first end-to-end vertical MP4 smoke test has passed in GitHub Actions: Piper generated narration, Python created original artwork, subtitles were added, FFmpeg rendered the MP4, and ffprobe validated the file. The sample and its assets are stored as a temporary Actions artifact. Google Drive upload, public publishing, dashboard, and daily scheduled production remain disabled until their integrations and permissions are implemented and verified.
 
 ## Technology choices
 
