@@ -12,7 +12,8 @@ from video_factory.sources import SourcePacket
 
 
 def _sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?])\\s+", re.sub(r"\\s+", " ", text).strip())
+    normalized = re.sub(r"\s+", " ", text).strip()
+    parts = re.split(r"(?<=[.!?])\s+", normalized)
     return [part.strip() for part in parts if len(part.strip()) >= 35]
 
 
@@ -38,8 +39,8 @@ def build_script_draft(packet: SourcePacket) -> str:
             break
 
     evidence = (
-        "\\n".join(
-            f"{index}. {_shorten(sentence)}\\n   Source: {packet.url}\\n   Review: UNVERIFIED"
+        "\n".join(
+            f"{index}. {_shorten(sentence)}\n   Source: {packet.url}\n   Review: UNVERIFIED"
             for index, sentence in enumerate(candidates, 1)
         )
         if candidates
