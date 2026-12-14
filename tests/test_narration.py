@@ -48,6 +48,8 @@ def test_supports_python_module_invocation(tmp_path: Path, monkeypatch):
 
     def fake_run(command, **kwargs):
         assert command[:3] == ["/usr/bin/python3", "-m", "piper_tts"]
+        assert command[-2:] == ["--", "Hello"]
+        assert kwargs["input"] is None
         output = Path(command[command.index("-f") + 1])
         output.write_bytes(b"RIFF" + bytes(48))
         return subprocess.CompletedProcess(command, 0, "", "")
