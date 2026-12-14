@@ -25,7 +25,7 @@ A Python-based foundation for a zero-budget automated video production system.
 
 This repository is at the foundation stage. It currently includes configuration validation, a diagnostic CLI, a production-plan preview, and basic tests.
 
-**The automated production pipeline is not active yet.** Research capture, human-reviewed script approval, Piper narration adapter, subtitle generation, and FFmpeg rendering components exist with automated tests. A real voice model and executable have not yet been installed or tested end-to-end. Google Drive upload, publishing, dashboard, and scheduled production remain disabled.
+**Full daily automation is not active yet.** The English Piper voice has successfully generated and validated a real WAV sample in GitHub Actions. A first end-to-end MP4 workflow is now being tested. Google Drive upload, public publishing, dashboard, and daily scheduled production remain disabled until their integrations and permissions are implemented and verified.
 
 ## Technology choices
 
