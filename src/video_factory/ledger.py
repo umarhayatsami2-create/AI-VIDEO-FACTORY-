@@ -163,13 +163,21 @@ class Ledger:
         if decision == "approved" and not narration:
             raise ValueError("Approved scripts require final narration text")
         with self._connect() as db:
-            cursor = db.execute(
+            row = db.execute(
+                "SELECT status FROM scripts WHERE script_id = ?", (script_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Script {script_id} does not exist")
+            if row["status"] != "pending_review":
+                raise ValueError(
+                    f"Script {script_id} has already been reviewed ({row['status']}); "
+                    "a new draft is required for another decision"
+                )
+            db.execute(
                 """UPDATE scripts SET status = ?, reviewed_at = ?, review_note = ?,
                    approved_narration = ? WHERE script_id = ?""",
                 (decision, _now(), note.strip(), narration, script_id),
             )
-            if cursor.rowcount != 1:
-                raise ValueError(f"Script {script_id} does not exist")
 
     def require_approved_script(self, script_id: int) -> dict[str, str | int]:
         script = self.get_script(script_id)
