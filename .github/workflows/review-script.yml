@@ -1,0 +1,107 @@
+name: Review a script
+
+on:
+  workflow_dispatch:
+    inputs:
+      script_id:
+        description: "Script ID shown in the review dashboard"
+        required: true
+        type: string
+      decision:
+        description: "Approve only after independently checking every claim"
+        required: true
+        type: choice
+        options:
+          - approved
+          - rejected
+      review_note:
+        description: "Short explanation of the review decision"
+        required: true
+        type: string
+      approved_narration:
+        description: "Final reviewed narration text (required for approval; leave blank for rejection)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: topic-ledger
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project
+        run: python -m pip install -e .
+
+      - name: Restore latest topic and script ledger
+        uses: actions/cache/restore@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            topic-ledger-${{ runner.os }}-
+
+      - name: Validate decision and record human review
+        env:
+          SCRIPT_ID: ${{ inputs.script_id }}
+          DECISION: ${{ inputs.decision }}
+          REVIEW_NOTE: ${{ inputs.review_note }}
+          APPROVED_NARRATION: ${{ inputs.approved_narration }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from video_factory.ledger import Ledger
+
+          raw_id = os.environ["SCRIPT_ID"].strip()
+          if not raw_id.isdigit() or int(raw_id) < 1:
+              raise SystemExit("Script ID must be a positive integer.")
+          decision = os.environ["DECISION"]
+          if decision not in {"approved", "rejected"}:
+              raise SystemExit("Invalid review decision.")
+          narration = os.environ.get("APPROVED_NARRATION", "")
+          if decision == "approved" and not narration.strip():
+              raise SystemExit("Approval requires the final reviewed narration text.")
+          if decision == "rejected" and narration.strip():
+              raise SystemExit("Do not provide narration when rejecting a script.")
+
+          ledger = Ledger(Path("data/factory.sqlite3"))
+          ledger.review_script(
+              int(raw_id), decision,
+              os.environ.get("REVIEW_NOTE", ""),
+              narration,
+          )
+          print(f"Script {raw_id} successfully marked {decision}.")
+          PY
+
+      - name: Save updated review dashboard
+        run: |
+          video-factory --database data/factory.sqlite3 dashboard --output output/review-dashboard.html
+
+      - name: Persist reviewed ledger
+        uses: actions/cache/save@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+
+      - name: Preserve review result
+        uses: actions/upload-artifact@v4
+        with:
+          name: script-review-${{ github.run_number }}
+          path: |
+            data/factory.sqlite3
+            output/review-dashboard.html
+          retention-days: 7
