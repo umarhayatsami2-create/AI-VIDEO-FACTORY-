@@ -1,0 +1,30 @@
+[production]
+# The target is three videos per daily run. Actual output depends on free
+# compute, storage, research, and platform quotas.
+videos_per_day = 3
+output_dir = "output"
+temporary_dir = "temp"
+timezone = "Asia/Karachi"
+
+[research]
+# Research providers will be configured in a later implementation stage.
+enabled = false
+
+[narration]
+engine = "piper"
+enabled = false
+
+[render]
+engine = "ffmpeg"
+animation_engine = "blender"
+enabled = false
+
+[storage]
+provider = "google_drive"
+enabled = false
+
+[publishing]
+# Keep disabled until official API access and account permissions are verified.
+youtube_enabled = false
+instagram_enabled = false
+tiktok_enabled = false
