@@ -9,6 +9,8 @@ on:
     paths:
       - .github/workflows/daily-research.yml
       - src/video_factory/research.py
+      - src/video_factory/sources.py
+      - src/video_factory/script_draft.py
       - src/video_factory/ledger.py
       - src/video_factory/cli.py
       - config/settings.example.toml
@@ -37,6 +39,15 @@ jobs:
       - name: Install the free research package
         id: install
         run: python -m pip install -e .
+
+      - name: Restore the persistent topic and script ledger
+        id: ledger-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            topic-ledger-${{ runner.os }}-
 
       - name: Collect and deduplicate fresh topic candidates
         run: |
@@ -81,6 +92,9 @@ jobs:
                       f"Result: {run['message'] or 'No details'}",
                       "",
                   ]
+                  scripts = db.execute(
+                      "SELECT script_id, title, source_url, status, created_at FROM scripts ORDER BY script_id DESC LIMIT 50"
+                  ).fetchall()
               lines += [f"## Recent candidates ({len(topics)})", ""]
               for topic in topics:
                   lines += [
@@ -90,11 +104,27 @@ jobs:
                       f"- Published: {topic['published_at'] or 'Not supplied'}",
                       "",
                   ]
+              lines += [f"## Script queue ({len(scripts)} recent)", ""]
+              for script in scripts:
+                  lines += [
+                      f"### Script {script['script_id']}: {script['title']}",
+                      f"- Status: {script['status']}",
+                      f"- Source: {script['source_url']}",
+                      f"- Created: {script['created_at']}",
+                      "",
+                  ]
           else:
               lines += ["Research database was not created. Check the workflow logs."]
           report.write_text("\n".join(lines), encoding="utf-8")
           print(report.read_text(encoding="utf-8"))
           PY
+
+      - name: Save the updated topic and script ledger
+        if: always() && steps.install.outcome == 'success' && hashFiles('data/factory.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
 
       - name: Preserve research database and report
         if: always()
