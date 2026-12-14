@@ -45,3 +45,10 @@ def test_invalid_review_decision_is_rejected(tmp_path: Path):
     ledger = Ledger(tmp_path / "factory.sqlite3")
     with pytest.raises(ValueError, match="decision"):
         ledger.review_script(1, "maybe")
+
+def test_reviewed_script_cannot_be_decided_again(tmp_path: Path):
+    ledger = Ledger(tmp_path / "factory.sqlite3")
+    script_id = ledger.save_script_draft("A story", "https://news.example/story", "Draft text")
+    ledger.review_script(script_id, "rejected", "Insufficient evidence")
+    with pytest.raises(ValueError, match="already been reviewed"):
+        ledger.review_script(script_id, "approved", "Changed mind", "Narration")
