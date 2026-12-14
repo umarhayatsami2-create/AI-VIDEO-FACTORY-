@@ -12,6 +12,7 @@ from video_factory.research import discover_topics
 from video_factory.script_brief import render_script_brief
 from video_factory.script_draft import build_script_draft
 from video_factory.sources import fetch_source
+from video_factory.narration import synthesize_speech
 
 
 def _check_command(name: str) -> str:
@@ -48,7 +49,7 @@ def plan(config_path: Path) -> int:
     for step in (
         "Research fresh topics and record source URLs",
         "Draft scripts and review evidence",
-        "Require explicit human approval before narration",
+        "Require human approval of final narration",
         "Generate narration with Piper",
         "Create visuals with Blender/Python and render with FFmpeg",
         "Validate and store finished files",
@@ -125,20 +126,36 @@ def draft(source_url: str, output: Path, database: Path) -> int:
         return 1
     print(f"Script draft saved: {output}")
     print(f"Script ID: {script_id}")
-    print("Approval status: PENDING REVIEW. It cannot enter narration/rendering.")
+    print("Approval status: PENDING REVIEW.")
     return 0
 
 
-def review(database: Path, script_id: int, decision: str, note: str) -> int:
+def review(database: Path, script_id: int, decision: str, note: str, narration_file: Path | None) -> int:
     ledger = Ledger(database)
     try:
-        ledger.review_script(script_id, decision, note)
+        narration = narration_file.read_text(encoding="utf-8") if narration_file else ""
+        ledger.review_script(script_id, decision, note, narration)
         script = ledger.get_script(script_id)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     print(f"Script {script_id}: {script['status']}")
     print("Human review decision recorded.")
+    return 0
+
+
+def voice(database: Path, script_id: int, model: Path, output: Path, executable: str) -> int:
+    try:
+        script = Ledger(database).require_approved_script(script_id)
+        synthesize_speech(
+            str(script["approved_narration"]), model_path=model,
+            output_path=output, executable=executable,
+        )
+    except (ValueError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+        print(f"Narration not generated: {exc}", file=sys.stderr)
+        return 1
+    print(f"Piper narration saved: {output}")
+    print("Narration was generated from the exact human-approved text.")
     return 0
 
 
@@ -153,13 +170,19 @@ def main() -> int:
     brief_parser = subparsers.add_parser("brief", help="Create a source-backed research brief.")
     brief_parser.add_argument("--url", required=True)
     brief_parser.add_argument("--output", type=Path, default=Path("output/research-brief.md"))
-    draft_parser = subparsers.add_parser("draft", help="Create a source-linked draft pending human review.")
+    draft_parser = subparsers.add_parser("draft", help="Create a source-linked draft pending review.")
     draft_parser.add_argument("--url", required=True)
     draft_parser.add_argument("--output", type=Path, default=Path("output/script-draft.md"))
     review_parser = subparsers.add_parser("review", help="Approve or reject a script after human review.")
     review_parser.add_argument("--script-id", type=int, required=True)
     review_parser.add_argument("--decision", choices=("approved", "rejected"), required=True)
     review_parser.add_argument("--note", default="")
+    review_parser.add_argument("--narration-file", type=Path, help="Final reviewed narration text; required for approval.")
+    voice_parser = subparsers.add_parser("voice", help="Generate WAV narration from approved text with Piper.")
+    voice_parser.add_argument("--script-id", type=int, required=True)
+    voice_parser.add_argument("--model", type=Path, required=True)
+    voice_parser.add_argument("--output", type=Path, default=Path("output/narration.wav"))
+    voice_parser.add_argument("--executable", default="piper")
     args = parser.parse_args()
     if args.command == "doctor":
         return doctor(args.config)
@@ -172,7 +195,9 @@ def main() -> int:
     if args.command == "draft":
         return draft(args.url, args.output, args.database)
     if args.command == "review":
-        return review(args.database, args.script_id, args.decision, args.note)
+        return review(args.database, args.script_id, args.decision, args.note, args.narration_file)
+    if args.command == "voice":
+        return voice(args.database, args.script_id, args.model, args.output, args.executable)
     return 2
 
 
