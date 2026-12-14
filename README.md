@@ -25,7 +25,7 @@ A Python-based foundation for a zero-budget automated video production system.
 
 This repository is at the foundation stage. It currently includes configuration validation, a diagnostic CLI, a production-plan preview, and basic tests.
 
-**The automated production pipeline is not active yet.** Research, AI script generation, rendering, Google Drive upload, publishing, dashboard, and scheduled production still need implementation and real end-to-end testing. No daily workflow is enabled at this stage.
+**The automated production pipeline is not active yet.** Research capture, human-reviewed script approval, Piper narration adapter, subtitle generation, and FFmpeg rendering components exist with automated tests. A real voice model and executable have not yet been installed or tested end-to-end. Google Drive upload, publishing, dashboard, and scheduled production remain disabled.
 
 ## Technology choices
 
@@ -62,6 +62,20 @@ pytest
 ```
 
 The example config deliberately leaves all external integrations disabled. Do not add credentials to the TOML file or commit your private `settings.toml`.
+
+
+## English narration setup (Piper)
+
+The default voice is `en_US-mike-medium` (US English). Piper's current commercial-use reference lists this voice as CC0. Verify the `MODEL_CARD` shipped with the exact downloaded model: older or differently trained copies may have different provenance. Do not use `en_US-lessac-medium` for monetized content; Piper documents its Lessac dataset as research-only. See the [voice commercial-use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) and [voice licensing notes](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md).
+
+Install Piper locally (free, no subscription):
+
+```bash
+python -m pip install -e ".[narration]"
+python -m piper_tts.download_voices en_US-mike-medium --data-dir models/piper
+```
+
+Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` section identifies the current CC0 `rdh` base before using it. The model weights are ignored by Git and should not be committed. The CLI uses `python -m piper_tts` with the model at `models/piper/en_US-mike-medium.onnx`.
 
 ## Planned implementation sequence
 
