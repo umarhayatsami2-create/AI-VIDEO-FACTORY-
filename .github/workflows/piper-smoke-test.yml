@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - .github/workflows/piper-smoke-test.yml
+      - src/video_factory/narration.py
+      - config/settings.example.toml
 
 permissions:
   contents: read
@@ -29,7 +31,6 @@ jobs:
         run: |
           set -euo pipefail
           MODEL="$(find models/piper -type f -name 'en_US-joe-medium.onnx' -print -quit)"
-          CARD="$(find models/piper -type f -name 'MODEL_CARD' -print -quit)"
           test -n "$MODEL"
           curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/MODEL_CARD" -o models/piper/MODEL_CARD
           CARD="models/piper/MODEL_CARD"
