@@ -1,0 +1,52 @@
+name: Piper English voice smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  piper-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free Piper TTS
+        run: python -m pip install "piper-tts>=1.4"
+      - name: Download the selected English voice
+        run: python -m piper_tts.download_voices en_US-mike-medium --data-dir models/piper
+      - name: Verify voice provenance and generate real narration
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="$(find models/piper -type f -name 'en_US-mike-medium.onnx' -print -quit)"
+          CARD="$(find models/piper -type f -name 'MODEL_CARD' -print -quit)"
+          test -n "$MODEL"
+          test -n "$CARD"
+          echo "Voice model: $MODEL"
+          echo "Model card: $CARD"
+          grep -i -A 4 'Training' "$CARD"
+          grep -qi 'rdh' "$CARD"
+          mkdir -p output
+          python -m piper_tts -m "$MODEL" -f output/piper-smoke-test.wav -- "Hello! This is the English narration test for our AI Video Factory."
+          python - <<'PY'
+          import wave
+          path = "output/piper-smoke-test.wav"
+          with wave.open(path, "rb") as audio:
+              duration = audio.getnframes() / audio.getframerate()
+              assert audio.getnframes() > 0
+              print(f"Valid WAV: {duration:.2f} seconds, {audio.getframerate()} Hz")
+          PY
+      - name: Upload the generated voice sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: piper-english-smoke-test
+          path: output/piper-smoke-test.wav
+          if-no-files-found: error
+          retention-days: 7
