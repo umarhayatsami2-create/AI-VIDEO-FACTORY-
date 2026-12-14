@@ -15,6 +15,7 @@ from video_factory.sources import fetch_source
 from video_factory.narration import synthesize_speech
 from video_factory.render import render_vertical_video, wav_duration
 from video_factory.review_dashboard import render_dashboard
+from video_factory.production import produce_approved_video
 from video_factory.subtitles import write_srt
 
 
@@ -195,6 +196,22 @@ def dashboard(database: Path, output: Path) -> int:
     return 0
 
 
+def produce(database: Path, script_id: int, model: Path, output_dir: Path,
+            executable: str, ffmpeg: str) -> int:
+    try:
+        files = produce_approved_video(
+            database, script_id, model, output_dir,
+            executable=executable, ffmpeg=ffmpeg,
+        )
+    except (ValueError, PermissionError, FileNotFoundError, RuntimeError, OSError) as exc:
+        print(f"Production stopped: {exc}", file=sys.stderr)
+        return 1
+    for stage, path in files.items():
+        print(f"{stage}: {path}")
+    print("Finished MP4 created from the exact human-approved narration.")
+    return 0
+
+
 def voice(database: Path, script_id: int, model: Path, output: Path, executable: str) -> int:
     try:
         script = Ledger(database).require_approved_script(script_id)
@@ -259,6 +276,14 @@ def main() -> int:
     review_parser.add_argument("--decision", choices=("approved", "rejected"), required=True)
     review_parser.add_argument("--note", default="")
     review_parser.add_argument("--narration-file", type=Path, help="Final reviewed narration text; required for approval.")
+    produce_parser = subparsers.add_parser(
+        "produce", help="Create artwork, narration, subtitles, and an MP4 from an approved script."
+    )
+    produce_parser.add_argument("--script-id", type=int, required=True)
+    produce_parser.add_argument("--model", type=Path, default=Path("models/piper/en_US-joe-medium.onnx"))
+    produce_parser.add_argument("--output-dir", type=Path, default=Path("output/videos"))
+    produce_parser.add_argument("--executable", default="python -m piper_tts")
+    produce_parser.add_argument("--ffmpeg", default="ffmpeg")
     voice_parser = subparsers.add_parser("voice", help="Generate WAV narration from approved text with Piper.")
     voice_parser.add_argument("--script-id", type=int, required=True)
     voice_parser.add_argument("--model", type=Path, default=Path("models/piper/en_US-joe-medium.onnx"))
@@ -288,6 +313,9 @@ def main() -> int:
         return dashboard(args.database, args.output)
     if args.command == "review":
         return review(args.database, args.script_id, args.decision, args.note, args.narration_file)
+    if args.command == "produce":
+        return produce(args.database, args.script_id, args.model, args.output_dir,
+                       args.executable, args.ffmpeg)
     if args.command == "voice":
         return voice(args.database, args.script_id, args.model, args.output, args.executable)
     if args.command == "render":
