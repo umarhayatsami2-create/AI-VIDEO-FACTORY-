@@ -15,3 +15,7 @@ temp/
 htmlcov/
 .DS_Store
 Thumbs.db
+
+# Downloaded voice weights are large; do not commit them.
+models/piper/*.onnx
+models/piper/*.onnx.json
