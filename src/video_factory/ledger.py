@@ -12,7 +12,7 @@ def _now() -> str:
 
 
 class Ledger:
-    """Persist run status, topic deduplication, and explicit script approvals."""
+    """Persist runs, topics, and human-approved narration."""
 
     def __init__(self, path: Path = Path("data/factory.sqlite3")) -> None:
         self.path = path
@@ -52,10 +52,16 @@ class Ledger:
                     status TEXT NOT NULL CHECK(status IN ('pending_review', 'approved', 'rejected')),
                     created_at TEXT NOT NULL,
                     reviewed_at TEXT,
-                    review_note TEXT NOT NULL DEFAULT ''
+                    review_note TEXT NOT NULL DEFAULT '',
+                    approved_narration TEXT NOT NULL DEFAULT ''
                 );
                 """
             )
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(scripts)")}
+            if "approved_narration" not in columns:
+                db.execute(
+                    "ALTER TABLE scripts ADD COLUMN approved_narration TEXT NOT NULL DEFAULT ''"
+                )
 
     def start_run(self, stage: str = "research") -> int:
         with self._connect() as db:
@@ -105,7 +111,6 @@ class Ledger:
         return [dict(row) for row in rows]
 
     def save_script_draft(self, title: str, source_url: str, content: str) -> int:
-        """Store a draft as pending; no draft is approved by creation."""
         if not title.strip() or not source_url.startswith("https://") or not content.strip():
             raise ValueError("A title, HTTPS source URL, and non-empty script are required")
         with self._connect() as db:
@@ -121,21 +126,26 @@ class Ledger:
         with self._connect() as db:
             row = db.execute(
                 """SELECT script_id, title, source_url, content, status,
-                          created_at, reviewed_at, review_note
+                          created_at, reviewed_at, review_note, approved_narration
                    FROM scripts WHERE script_id = ?""",
                 (script_id,),
             ).fetchone()
         return dict(row) if row else None
 
-    def review_script(self, script_id: int, decision: str, note: str = "") -> None:
-        """Record a human decision; only explicit approval unlocks later stages."""
+    def review_script(
+        self, script_id: int, decision: str, note: str = "",
+        approved_narration: str = "",
+    ) -> None:
         if decision not in {"approved", "rejected"}:
             raise ValueError("decision must be approved or rejected")
+        narration = approved_narration.strip() if decision == "approved" else ""
+        if decision == "approved" and not narration:
+            raise ValueError("Approved scripts require final narration text")
         with self._connect() as db:
             cursor = db.execute(
-                """UPDATE scripts SET status = ?, reviewed_at = ?, review_note = ?
-                   WHERE script_id = ?""",
-                (decision, _now(), note.strip(), script_id),
+                """UPDATE scripts SET status = ?, reviewed_at = ?, review_note = ?,
+                   approved_narration = ? WHERE script_id = ?""",
+                (decision, _now(), note.strip(), narration, script_id),
             )
             if cursor.rowcount != 1:
                 raise ValueError(f"Script {script_id} does not exist")
@@ -148,4 +158,6 @@ class Ledger:
             raise PermissionError(
                 f"Script {script_id} is {script['status']}; human approval is required"
             )
+        if not str(script["approved_narration"]).strip():
+            raise PermissionError(f"Script {script_id} has no approved narration text")
         return script
