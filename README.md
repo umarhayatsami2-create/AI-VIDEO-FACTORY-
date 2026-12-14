@@ -79,9 +79,10 @@ Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` sect
 
 1. Production data model, run ledger, and safe configuration — implemented.
 2. Fresh-topic RSS research, source capture, deduplication, and daily GitHub Actions schedule — implemented and first run passed.
-3. Script drafting and verifiable fact-checking.
-4. Piper narration and deterministic visual generation — real voice and visual smoke tests passed.
-5. FFmpeg assembly, subtitles, and output validation — first end-to-end MP4 smoke test passed.
+3. Automatic source-led script preparation — implemented: up to five recent candidates are converted into pending-review drafts, with source deduplication and private-network URL protections. Drafts are not AI-generated or fact-checked and remain locked pending human approval.
+4. Verifiable fact-checking and editorial review — human approval gate implemented; independent corroboration remains a manual task.
+5. Piper narration and deterministic visual generation — real voice and visual smoke tests passed.
+6. FFmpeg assembly, subtitles, and output validation — first end-to-end MP4 smoke test passed.
 6. Google Drive upload and retention handling.
 7. Official platform publishing integrations and quota-aware retries.
 8. Remote status dashboard and operational alerts.
