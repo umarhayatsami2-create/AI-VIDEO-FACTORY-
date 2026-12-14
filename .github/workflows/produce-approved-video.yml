@@ -1,0 +1,81 @@
+name: Produce an approved video
+
+on:
+  workflow_dispatch:
+    inputs:
+      script_id:
+        description: "ID of a script already approved in the review workflow"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: topic-ledger
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install free production dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -e ".[video]"
+
+      - name: Restore reviewed script ledger
+        uses: actions/cache/restore@v4
+        with:
+          path: data/factory.sqlite3
+          key: topic-ledger-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            topic-ledger-${{ runner.os }}-
+
+      - name: Download the selected English Piper voice
+        run: |
+          mkdir -p models/piper
+          python -m piper_tts.download_voices en_US-joe-medium --data-dir models/piper
+          test -s models/piper/en_US-joe-medium.onnx
+          test -s models/piper/en_US-joe-medium.onnx.json
+
+      - name: Produce the approved vertical video
+        env:
+          SCRIPT_ID: ${{ inputs.script_id }}
+        run: |
+          case "$SCRIPT_ID" in
+            ''|*[!0-9]*) echo "Script ID must be a positive integer."; exit 1 ;;
+          esac
+          test "$SCRIPT_ID" -gt 0
+          video-factory --database data/factory.sqlite3 produce \
+            --script-id "$SCRIPT_ID" \
+            --model models/piper/en_US-joe-medium.onnx \
+            --output-dir "output/videos/script-$SCRIPT_ID" \
+            --executable "python -m piper_tts" \
+            --ffmpeg ffmpeg
+
+      - name: Validate MP4 metadata
+        env:
+          SCRIPT_ID: ${{ inputs.script_id }}
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height \
+            -show_entries format=duration,size -of json \
+            "output/videos/script-$SCRIPT_ID/script-$SCRIPT_ID.mp4"
+
+      - name: Preserve finished video and project files
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-video-script-${{ inputs.script_id }}-${{ github.run_number }}
+          path: output/videos/script-${{ inputs.script_id }}
+          if-no-files-found: error
+          retention-days: 7
