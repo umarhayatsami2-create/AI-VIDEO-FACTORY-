@@ -5,6 +5,7 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from video_factory.config import ConfigError, load_config
 from video_factory.ledger import Ledger
@@ -144,8 +145,16 @@ def prepare(database: Path, output_dir: Path, limit: int) -> int:
     skipped = 0
     failures: list[str] = []
     output_dir.mkdir(parents=True, exist_ok=True)
-    for topic in ledger.recent_topics(limit=limit):
+    for topic in ledger.recent_topics(limit=100):
+        if created >= limit:
+            break
         source_url = str(topic["url"])
+        path = urlsplit(source_url).path.lower()
+        # Skip RSS entries that are audio/video programme pages rather than readable articles.
+        if any(segment in path for segment in ("/iplayer/", "/sounds/", "/programmes/", "/podcasts/")):
+            skipped += 1
+            print(f"SKIPPED MEDIA PAGE: {source_url}")
+            continue
         if ledger.has_script_for_source(source_url):
             skipped += 1
             continue
