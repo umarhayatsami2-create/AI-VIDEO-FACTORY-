@@ -6,6 +6,10 @@ on:
     paths:
       - .github/workflows/piper-smoke-test.yml
       - src/video_factory/narration.py
+      - src/video_factory/graphics.py
+      - src/video_factory/render.py
+      - src/video_factory/subtitles.py
+      - tests/test_graphics.py
       - config/settings.example.toml
 
 permissions:
@@ -22,8 +26,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install free Piper TTS
-        run: python -m pip install "piper-tts>=1.4"
+      - name: Install free production dependencies
+        run: |
+          python -m pip install "piper-tts>=1.4" "Pillow>=10.0"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Download the selected English voice
         run: python -m piper_tts.download_voices en_US-joe-medium --data-dir models/piper
       - name: Verify voice provenance and generate real narration
@@ -49,10 +56,41 @@ jobs:
               assert audio.getnframes() > 0
               print(f"Valid WAV: {duration:.2f} seconds, {audio.getframerate()} Hz")
           PY
-      - name: Upload the generated voice sample
+      - name: Generate original visual, subtitles, and first MP4
+        run: |
+          python - <<'PY'
+          import wave
+          from video_factory.graphics import create_title_card
+          from video_factory.render import render_vertical_video
+          from video_factory.subtitles import write_srt
+
+          narration = "Hello! This is the English narration test for our AI Video Factory."
+          audio = "output/piper-smoke-test.wav"
+          with wave.open(audio, "rb") as wav:
+              duration = wav.getnframes() / wav.getframerate()
+          image = create_title_card(
+              "AI Video Factory: First Test",
+              "English narration • Original generated visuals",
+              "output/first-video-visual.png",
+          )
+          subtitles = write_srt(narration, duration, "output/first-video-captions.srt")
+          video = render_vertical_video(
+              image, audio, "output/first-video.mp4", subtitle_path=subtitles
+          )
+          print(f"Created first vertical MP4: {video} ({video.stat().st_size} bytes)")
+          PY
+      - name: Validate MP4 with ffprobe
+        run: |
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/first-video.mp4
+          test -s output/first-video.mp4
+      - name: Upload first sample video and project assets
         uses: actions/upload-artifact@v4
         with:
-          name: piper-english-smoke-test
-          path: output/piper-smoke-test.wav
+          name: ai-video-factory-first-sample
+          path: |
+            output/first-video.mp4
+            output/first-video-visual.png
+            output/first-video-captions.srt
+            output/piper-smoke-test.wav
           if-no-files-found: error
           retention-days: 7
