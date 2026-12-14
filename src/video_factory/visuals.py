@@ -4,9 +4,6 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
-
-
 def _font(size: int, bold: bool = False):
     candidates = (
         ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -43,6 +40,8 @@ def generate_vertical_artwork(
     title: str, output_path: str | Path, *, width: int = 1080, height: int = 1920
 ) -> Path:
     """Render a branded abstract title visual without external image downloads."""
+    from PIL import Image, ImageDraw, ImageFont
+
     clean_title = " ".join(title.split()).strip()
     if not clean_title:
         raise ValueError("Artwork title must not be empty")
