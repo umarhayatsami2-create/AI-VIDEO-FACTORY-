@@ -1,6 +1,7 @@
 """Piper text-to-speech adapter with no implicit downloads or paid services."""
 from __future__ import annotations
 
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -20,16 +21,19 @@ def synthesize_speech(
         raise FileNotFoundError(
             f"Piper model not found: {model_path}. Install a compatible local model first."
         )
-    command = shutil.which(executable)
-    if command is None:
+    executable_parts = shlex.split(executable)
+    if not executable_parts:
+        raise ValueError("Piper executable command is empty")
+    command_path = shutil.which(executable_parts[0])
+    if command_path is None:
         raise FileNotFoundError(
-            f"Piper executable '{executable}' not found. Install Piper locally first."
+            f"Piper executable '{executable_parts[0]}' not found. Install Piper locally first."
         )
     if output_path.suffix.lower() != ".wav":
         raise ValueError("Piper output must use a .wav extension")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
-        [command, "-m", str(model_path), "-f", str(output_path)],
+        [command_path, *executable_parts[1:], "-m", str(model_path), "-f", str(output_path)],
         input=clean_text + "\n",
         text=True,
         capture_output=True,
