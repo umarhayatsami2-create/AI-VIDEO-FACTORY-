@@ -14,6 +14,7 @@ from video_factory.script_draft import build_script_draft
 from video_factory.sources import fetch_source
 from video_factory.narration import synthesize_speech
 from video_factory.render import render_vertical_video, wav_duration
+from video_factory.review_dashboard import render_dashboard
 from video_factory.subtitles import write_srt
 
 
@@ -183,6 +184,17 @@ def review(database: Path, script_id: int, decision: str, note: str, narration_f
     return 0
 
 
+def dashboard(database: Path, output: Path) -> int:
+    try:
+        render_dashboard(database, output)
+    except (OSError, ValueError) as exc:
+        print(f"Could not build review dashboard: {exc}", file=sys.stderr)
+        return 1
+    print(f"Read-only review dashboard saved: {output}")
+    print("Use the GitHub Actions review workflow to record an approval or rejection.")
+    return 0
+
+
 def voice(database: Path, script_id: int, model: Path, output: Path, executable: str) -> int:
     try:
         script = Ledger(database).require_approved_script(script_id)
@@ -238,6 +250,10 @@ def main() -> int:
     )
     prepare_parser.add_argument("--limit", type=int, default=5)
     prepare_parser.add_argument("--output-dir", type=Path, default=Path("output/scripts"))
+    dashboard_parser = subparsers.add_parser(
+        "dashboard", help="Generate a read-only HTML script review dashboard."
+    )
+    dashboard_parser.add_argument("--output", type=Path, default=Path("output/review-dashboard.html"))
     review_parser = subparsers.add_parser("review", help="Approve or reject a script after human review.")
     review_parser.add_argument("--script-id", type=int, required=True)
     review_parser.add_argument("--decision", choices=("approved", "rejected"), required=True)
@@ -268,6 +284,8 @@ def main() -> int:
         return draft(args.url, args.output, args.database)
     if args.command == "prepare":
         return prepare(args.database, args.output_dir, args.limit)
+    if args.command == "dashboard":
+        return dashboard(args.database, args.output)
     if args.command == "review":
         return review(args.database, args.script_id, args.decision, args.note, args.narration_file)
     if args.command == "voice":
