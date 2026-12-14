@@ -83,7 +83,7 @@ Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` sect
 4. Script review dashboard and manual approval workflow — implemented; approval requires final reviewed narration and decisions are immutable. Independent claim corroboration remains a human task.
 5. Piper narration and deterministic visual generation — real voice and visual smoke tests passed.
 6. Approval-gated production command: Piper narration, original Pillow artwork, SRT captions, FFmpeg MP4 — implemented; automated cloud run awaits an approved-script end-to-end test.
-6. Google Drive upload and retention handling.
+6. Google Drive uploader and optional workflow integration — implemented; one-time OAuth setup and live upload test remain.
 7. Official platform publishing integrations and quota-aware retries.
 8. Remote status dashboard and operational alerts.
 9. GitHub Actions scheduling only after the complete pipeline passes end-to-end tests.
