@@ -132,6 +132,43 @@ def draft(source_url: str, output: Path, database: Path) -> int:
     return 0
 
 
+def prepare(database: Path, output_dir: Path, limit: int) -> int:
+    """Turn recent research candidates into source-linked drafts awaiting review."""
+    if not 1 <= limit <= 20:
+        print("Prepare limit must be between 1 and 20.", file=sys.stderr)
+        return 1
+    ledger = Ledger(database)
+    created = 0
+    skipped = 0
+    failures: list[str] = []
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for topic in ledger.recent_topics(limit=limit):
+        source_url = str(topic["url"])
+        if ledger.has_script_for_source(source_url):
+            skipped += 1
+            continue
+        try:
+            packet = fetch_source(source_url)
+            content = build_script_draft(packet)
+            script_id = ledger.save_script_draft(
+                packet.title or str(topic["title"]), packet.url, content
+            )
+            output = output_dir / f"script-{script_id}.md"
+            output.write_text(content, encoding="utf-8")
+            created += 1
+            print(f"PENDING REVIEW: script {script_id} — {packet.title or topic['title']}")
+        except Exception as exc:
+            failures.append(f"{source_url}: {type(exc).__name__}: {exc}")
+    print(
+        f"Preparation complete: {created} new draft(s), "
+        f"{skipped} already queued, {len(failures)} source failure(s)."
+    )
+    for failure in failures:
+        print(f"SKIPPED: {failure}", file=sys.stderr)
+    print("Drafts are source-led, unverified, and cannot be narrated before human approval.")
+    return 2 if failures else 0
+
+
 def review(database: Path, script_id: int, decision: str, note: str, narration_file: Path | None) -> int:
     ledger = Ledger(database)
     try:
@@ -196,6 +233,11 @@ def main() -> int:
     draft_parser = subparsers.add_parser("draft", help="Create a source-linked draft pending review.")
     draft_parser.add_argument("--url", required=True)
     draft_parser.add_argument("--output", type=Path, default=Path("output/script-draft.md"))
+    prepare_parser = subparsers.add_parser(
+        "prepare", help="Create source-linked script drafts from recent research candidates."
+    )
+    prepare_parser.add_argument("--limit", type=int, default=5)
+    prepare_parser.add_argument("--output-dir", type=Path, default=Path("output/scripts"))
     review_parser = subparsers.add_parser("review", help="Approve or reject a script after human review.")
     review_parser.add_argument("--script-id", type=int, required=True)
     review_parser.add_argument("--decision", choices=("approved", "rejected"), required=True)
@@ -224,6 +266,8 @@ def main() -> int:
         return brief(args.url, args.output)
     if args.command == "draft":
         return draft(args.url, args.output, args.database)
+    if args.command == "prepare":
+        return prepare(args.database, args.output_dir, args.limit)
     if args.command == "review":
         return review(args.database, args.script_id, args.decision, args.note, args.narration_file)
     if args.command == "voice":
