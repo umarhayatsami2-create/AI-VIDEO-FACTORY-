@@ -88,6 +88,18 @@ jobs:
             -show_entries format=duration,size -of json \
             "output/videos/script-$SCRIPT_ID/script-$SCRIPT_ID.mp4"
 
+
+      - name: Upload finished production files to Google Drive
+        if: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' && secrets.GOOGLE_REFRESH_TOKEN != '' && secrets.GOOGLE_DRIVE_FOLDER_ID != '' }}
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: |
+          python -m pip install -e ".[drive]"
+          python -m video_factory.drive_cli --directory "output/videos/script-${{ github.event_name != 'workflow_dispatch' && '35' || inputs.script_id }}"
+
       - name: Preserve finished video and project files
         uses: actions/upload-artifact@v4
         with:
