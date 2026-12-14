@@ -23,19 +23,21 @@ jobs:
       - name: Install free Piper TTS
         run: python -m pip install "piper-tts>=1.4"
       - name: Download the selected English voice
-        run: python -m piper_tts.download_voices en_US-mike-medium --data-dir models/piper
+        run: python -m piper_tts.download_voices en_US-joe-medium --data-dir models/piper
       - name: Verify voice provenance and generate real narration
         shell: bash
         run: |
           set -euo pipefail
-          MODEL="$(find models/piper -type f -name 'en_US-mike-medium.onnx' -print -quit)"
+          MODEL="$(find models/piper -type f -name 'en_US-joe-medium.onnx' -print -quit)"
           CARD="$(find models/piper -type f -name 'MODEL_CARD' -print -quit)"
           test -n "$MODEL"
-          test -n "$CARD"
+          curl -fL "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/MODEL_CARD" -o models/piper/MODEL_CARD
+          CARD="models/piper/MODEL_CARD"
+          test -s "$CARD"
           echo "Voice model: $MODEL"
           echo "Model card: $CARD"
           grep -i -A 4 'Training' "$CARD"
-          grep -qi 'rdh' "$CARD"
+          grep -qi 'rdh base model' "$CARD"
           mkdir -p output
           python -m piper_tts -m "$MODEL" -f output/piper-smoke-test.wav -- "Hello! This is the English narration test for our AI Video Factory."
           python - <<'PY'
