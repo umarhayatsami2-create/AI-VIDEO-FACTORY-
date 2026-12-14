@@ -15,7 +15,7 @@ def make_wav(path: Path, seconds: float = 2.0) -> Path:
         audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(8000)
-        audio.writeframes(b"\\x00\\x00" * int(8000 * seconds))
+        audio.writeframes(bytes(2 * int(8000 * seconds)))
     return path
 
 
@@ -60,7 +60,7 @@ def test_renderer_adds_subtitles_filter(tmp_path):
     image.write_bytes(b"image")
     audio = make_wav(tmp_path / "voice.wav")
     subtitles = tmp_path / "captions.srt"
-    subtitles.write_text("1\\n00:00:00,000 --> 00:00:02,000\\nHello")
+    subtitles.write_text("1\n00:00:00,000 --> 00:00:02,000\nHello")
     output = tmp_path / "video.mp4"
 
     def fake_run(command, **kwargs):
