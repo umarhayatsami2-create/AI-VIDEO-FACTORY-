@@ -5,6 +5,8 @@ import math
 from pathlib import Path
 
 def _font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
     candidates = (
         ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
          "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
