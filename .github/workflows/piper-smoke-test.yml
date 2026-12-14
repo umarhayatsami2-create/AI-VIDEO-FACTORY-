@@ -2,6 +2,9 @@ name: Piper English voice smoke test
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/piper-smoke-test.yml
 
 permissions:
   contents: read
