@@ -67,6 +67,7 @@ jobs:
 
           db_path = Path("data/factory.sqlite3")
           report = Path("output/daily-research-report.md")
+          review_queue = Path("output/review-queue.md")
           report.parent.mkdir(parents=True, exist_ok=True)
           lines = [
               "# AI Video Factory — Daily Research Report",
@@ -92,9 +93,9 @@ jobs:
                       f"Result: {run['message'] or 'No details'}",
                       "",
                   ]
-                  scripts = db.execute(
-                      "SELECT script_id, title, source_url, status, created_at FROM scripts ORDER BY script_id DESC LIMIT 50"
-                  ).fetchall()
+              scripts = db.execute(
+                  "SELECT script_id, title, source_url, status, created_at, content FROM scripts ORDER BY script_id DESC LIMIT 50"
+              ).fetchall()
               lines += [f"## Recent candidates ({len(topics)})", ""]
               for topic in topics:
                   lines += [
@@ -116,7 +117,33 @@ jobs:
           else:
               lines += ["Research database was not created. Check the workflow logs."]
           report.write_text("\n".join(lines), encoding="utf-8")
+          queue_lines = [
+              "# AI Video Factory — Human Script Review Queue",
+              "",
+              "These are source-led drafts, not AI-written or fact-checked scripts.",
+              "Do not approve or narrate a draft until every factual claim is independently checked.",
+              "",
+          ]
+          if db_path.exists():
+              for script in scripts:
+                  queue_lines += [
+                      "---",
+                      "",
+                      f"## Script ${script['script_id']}: ${script['title']}",
+                      f"- Review status: ${script['status']}",
+                      f"- Source: ${script['source_url']}",
+                      f"- Created: ${script['created_at']}",
+                      "",
+                      script["content"],
+                      "",
+                  ]
+          else:
+              queue_lines += ["Research database was not created; no review queue is available."]
+          if not scripts:
+              queue_lines += ["No scripts have been queued yet."]
+          review_queue.write_text("\n".join(queue_lines), encoding="utf-8")
           print(report.read_text(encoding="utf-8"))
+          print(f"Review queue written to {review_queue}")
           PY
 
       - name: Save the updated topic and script ledger
@@ -134,6 +161,7 @@ jobs:
           path: |
             data/factory.sqlite3
             output/daily-research-report.md
+            output/review-queue.md
             output/scripts/*.md
           if-no-files-found: warn
           retention-days: 7
