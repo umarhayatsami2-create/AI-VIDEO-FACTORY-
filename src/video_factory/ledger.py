@@ -1,5 +1,4 @@
-"""Small SQLite ledger for production runs and discovered topics."""
-
+"""SQLite ledger for research, production runs, topics, and script approvals."""
 from __future__ import annotations
 
 import hashlib
@@ -8,8 +7,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
 class Ledger:
-    """Persist run status and topic deduplication across executions."""
+    """Persist run status, topic deduplication, and explicit script approvals."""
 
     def __init__(self, path: Path = Path("data/factory.sqlite3")) -> None:
         self.path = path
@@ -41,6 +44,16 @@ class Ledger:
                     published_at TEXT,
                     discovered_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS scripts (
+                    script_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    source_url TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending_review', 'approved', 'rejected')),
+                    created_at TEXT NOT NULL,
+                    reviewed_at TEXT,
+                    review_note TEXT NOT NULL DEFAULT ''
+                );
                 """
             )
 
@@ -48,7 +61,7 @@ class Ledger:
         with self._connect() as db:
             cursor = db.execute(
                 "INSERT INTO runs(started_at, status, stage) VALUES (?, ?, ?)",
-                (datetime.now(timezone.utc).isoformat(), "running", stage),
+                (_now(), "running", stage),
             )
             return int(cursor.lastrowid)
 
@@ -57,9 +70,8 @@ class Ledger:
             raise ValueError("status must be success, partial, or failed")
         with self._connect() as db:
             db.execute(
-                """UPDATE runs SET finished_at = ?, status = ?, message = ?
-                   WHERE run_id = ?""",
-                (datetime.now(timezone.utc).isoformat(), status, message, run_id),
+                "UPDATE runs SET finished_at = ?, status = ?, message = ? WHERE run_id = ?",
+                (_now(), status, message, run_id),
             )
 
     @staticmethod
@@ -70,24 +82,16 @@ class Ledger:
     def add_topic(
         self, title: str, url: str, source: str, published_at: str | None = None
     ) -> bool:
-        clean_title = title.strip()
-        clean_url = url.strip()
+        clean_title, clean_url = title.strip(), url.strip()
         if not clean_title or not clean_url:
             return False
-        topic_id = self.topic_id(clean_url, clean_title)
         with self._connect() as db:
             cursor = db.execute(
                 """INSERT OR IGNORE INTO topics
                    (topic_id, title, url, source, published_at, discovered_at)
                    VALUES (?, ?, ?, ?, ?, ?)""",
-                (
-                    topic_id,
-                    clean_title,
-                    clean_url,
-                    source,
-                    published_at,
-                    datetime.now(timezone.utc).isoformat(),
-                ),
+                (self.topic_id(clean_url, clean_title), clean_title, clean_url,
+                 source, published_at, _now()),
             )
             return cursor.rowcount == 1
 
@@ -99,3 +103,49 @@ class Ledger:
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def save_script_draft(self, title: str, source_url: str, content: str) -> int:
+        """Store a draft as pending; no draft is approved by creation."""
+        if not title.strip() or not source_url.startswith("https://") or not content.strip():
+            raise ValueError("A title, HTTPS source URL, and non-empty script are required")
+        with self._connect() as db:
+            cursor = db.execute(
+                """INSERT INTO scripts
+                   (title, source_url, content, status, created_at)
+                   VALUES (?, ?, ?, 'pending_review', ?)""",
+                (title.strip(), source_url, content, _now()),
+            )
+            return int(cursor.lastrowid)
+
+    def get_script(self, script_id: int) -> dict[str, str | int] | None:
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT script_id, title, source_url, content, status,
+                          created_at, reviewed_at, review_note
+                   FROM scripts WHERE script_id = ?""",
+                (script_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def review_script(self, script_id: int, decision: str, note: str = "") -> None:
+        """Record a human decision; only explicit approval unlocks later stages."""
+        if decision not in {"approved", "rejected"}:
+            raise ValueError("decision must be approved or rejected")
+        with self._connect() as db:
+            cursor = db.execute(
+                """UPDATE scripts SET status = ?, reviewed_at = ?, review_note = ?
+                   WHERE script_id = ?""",
+                (decision, _now(), note.strip(), script_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError(f"Script {script_id} does not exist")
+
+    def require_approved_script(self, script_id: int) -> dict[str, str | int]:
+        script = self.get_script(script_id)
+        if script is None:
+            raise ValueError(f"Script {script_id} does not exist")
+        if script["status"] != "approved":
+            raise PermissionError(
+                f"Script {script_id} is {script['status']}; human approval is required"
+            )
+        return script
