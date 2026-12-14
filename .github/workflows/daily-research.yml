@@ -35,11 +35,17 @@ jobs:
           python-version: "3.11"
 
       - name: Install the free research package
+        id: install
         run: python -m pip install -e .
 
       - name: Collect and deduplicate fresh topic candidates
         run: |
           video-factory --config config/settings.example.toml --database data/factory.sqlite3 research
+
+      - name: Prepare source-linked drafts for human review
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          video-factory --config config/settings.example.toml --database data/factory.sqlite3 prepare --limit 5 --output-dir output/scripts
 
       - name: Export a readable research report
         if: always()
@@ -98,5 +104,6 @@ jobs:
           path: |
             data/factory.sqlite3
             output/daily-research-report.md
+            output/scripts/*.md
           if-no-files-found: warn
           retention-days: 7
