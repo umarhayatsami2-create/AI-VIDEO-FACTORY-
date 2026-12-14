@@ -12,6 +12,8 @@ on:
       - src/video_factory/sources.py
       - src/video_factory/script_draft.py
       - src/video_factory/review_dashboard.py
+      - src/video_factory/visuals.py
+      - src/video_factory/production.py
       - src/video_factory/ledger.py
       - src/video_factory/cli.py
       - tests/test_review_dashboard.py
