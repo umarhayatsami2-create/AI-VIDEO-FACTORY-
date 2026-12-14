@@ -18,8 +18,8 @@ feed_urls = [
 engine = "piper"
 enabled = false
 # Local model path; no model is downloaded automatically.
-model_path = "models/piper/voice.onnx"
-executable = "piper"
+model_path = "models/piper/en_US-mike-medium.onnx"
+executable = "python -m piper_tts"
 
 [render]
 engine = "ffmpeg"
