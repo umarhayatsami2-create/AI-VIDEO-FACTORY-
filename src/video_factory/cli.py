@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 from video_factory.config import ConfigError, load_config
+from video_factory.ledger import Ledger
+from video_factory.research import discover_topics
 
 
 def _check_command(name: str) -> str:
@@ -62,6 +64,57 @@ def plan(config_path: Path) -> int:
     return 0
 
 
+def research(config_path: Path, database: Path) -> int:
+    """Discover and deduplicate candidate topics from configured RSS feeds."""
+    try:
+        config = load_config(config_path)
+    except ConfigError as exc:
+        print(f"Cannot start research: {exc}", file=sys.stderr)
+        return 1
+
+    settings = config.get("research", {})
+    if not settings.get("enabled", False):
+        print("Research is disabled in the configuration. No network requests made.")
+        return 0
+
+    feeds = settings.get("feed_urls", [])
+    if not isinstance(feeds, list) or not feeds or not all(
+        isinstance(url, str) and url.startswith("https://") for url in feeds
+    ):
+        print("research.feed_urls must be a non-empty list of HTTPS feed URLs.")
+        return 1
+
+    ledger = Ledger(database)
+    run_id = ledger.start_run("research")
+    try:
+        new_topics, results = discover_topics(feeds, ledger)
+        failures = [result for result in results if result.error]
+        status = "failed" if failures and not new_topics else (
+            "partial" if failures else "success"
+        )
+        ledger.finish_run(
+            run_id,
+            status,
+            f"{len(new_topics)} new topics; {len(failures)} feed failures",
+        )
+    except Exception as exc:
+        ledger.finish_run(run_id, "failed", f"{type(exc).__name__}: {exc}")
+        print(f"Research failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"Research run {run_id}: {len(new_topics)} new candidate topic(s)")
+    for result in results:
+        state = f"ERROR: {result.error}" if result.error else f"{len(result.topics)} item(s)"
+        print(f"- {result.feed_url}: {state}")
+    for topic in new_topics:
+        print(f"NEW: {topic.title}\n  {topic.url}")
+    if failures:
+        print("Some feeds failed. Check the errors above; failed sources were not treated as facts.")
+        return 2
+    print("These are research candidates only, not fact-checked scripts.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="video-factory")
     parser.add_argument(
@@ -70,15 +123,24 @@ def main() -> int:
         default=Path("config/settings.toml"),
         help="Path to the private TOML settings file.",
     )
+    parser.add_argument(
+        "--database",
+        type=Path,
+        default=Path("data/factory.sqlite3"),
+        help="Path to the local research and run database.",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("doctor", help="Check local tools and configuration.")
     subparsers.add_parser("plan", help="Print the daily production plan.")
+    subparsers.add_parser("research", help="Discover fresh candidate topics from RSS feeds.")
     args = parser.parse_args()
 
     if args.command == "doctor":
         return doctor(args.config)
     if args.command == "plan":
         return plan(args.config)
+    if args.command == "research":
+        return research(args.config, args.database)
     return 2
 
 
