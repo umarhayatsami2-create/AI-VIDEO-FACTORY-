@@ -1,12 +1,9 @@
-"""Fetch source-page metadata for research review.
-
-This module creates evidence packets; it does not independently verify claims.
-It deliberately stores short excerpts and canonical URLs, not full article copies.
-"""
-
+"""Fetch bounded source excerpts for review, with public-HTTPS URL safeguards."""
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -56,7 +53,37 @@ class _ArticleParser(HTMLParser):
 
 
 def _clean(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\\s+", " ", value).strip()
+
+
+def _validate_public_https(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError("Only absolute HTTPS source URLs are accepted")
+    if parsed.username or parsed.password or parsed.port not in (None, 443):
+        raise ValueError("Source URL credentials and non-standard ports are not accepted")
+    host = parsed.hostname.rstrip(".").lower()
+    if host == "localhost" or host.endswith(".localhost") or host.endswith(".local"):
+        raise ValueError("Local and private network source hosts are not accepted")
+    try:
+        literal = ipaddress.ip_address(host)
+        addresses = [literal]
+    except ValueError:
+        try:
+            addresses = [
+                ipaddress.ip_address(item[4][0])
+                for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            ]
+        except OSError as exc:
+            raise ValueError("Source hostname could not be resolved safely") from exc
+    if not addresses or any(not address.is_global for address in addresses):
+        raise ValueError("Source host resolves to a non-public network address")
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_public_https(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 @dataclass(frozen=True)
@@ -68,28 +95,24 @@ class SourcePacket:
 
 
 def fetch_source(url: str, timeout: int = 15) -> SourcePacket:
-    """Fetch a bounded HTML page and extract metadata and short text excerpts."""
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise ValueError("Only absolute HTTPS source URLs are accepted")
-
+    """Fetch a public HTTPS HTML page, following only safe public HTTPS redirects."""
+    _validate_public_https(url)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with opener.open(request, timeout=timeout) as response:
             final_url = response.geturl()
-            if urlparse(final_url).scheme != "https":
-                raise ValueError("Source redirected away from HTTPS")
+            _validate_public_https(final_url)
             content_type = response.headers.get_content_type()
             if content_type not in {"text/html", "application/xhtml+xml"}:
                 raise ValueError(f"Unsupported source content type: {content_type}")
+            charset = response.headers.get_content_charset() or "utf-8"
             payload = response.read(1_000_001)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise RuntimeError(f"Could not fetch source: {type(exc).__name__}: {exc}") from exc
 
     if len(payload) > 1_000_000:
         raise ValueError("Source page exceeds 1 MB safety limit")
-
-    charset = response.headers.get_content_charset() or "utf-8"
     html = payload.decode(charset, errors="replace")
     parser = _ArticleParser()
     parser.feed(html)
