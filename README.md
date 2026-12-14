@@ -66,16 +66,16 @@ The example config deliberately leaves all external integrations disabled. Do no
 
 ## English narration setup (Piper)
 
-The default voice is `en_US-mike-medium` (US English). Piper's current commercial-use reference lists this voice as CC0. Verify the `MODEL_CARD` shipped with the exact downloaded model: older or differently trained copies may have different provenance. Do not use `en_US-lessac-medium` for monetized content; Piper documents its Lessac dataset as research-only. See the [voice commercial-use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) and [voice licensing notes](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md).
+The default voice is `en_US-joe-medium` (US English). Piper's current commercial-use reference lists this voice as CC0, and the current upstream model card identifies its training base as rdh (CC0). We fetch and retain that model card during setup so the exact model provenance can be checked. Do not use `en_US-lessac-medium` for monetized content; Piper documents its Lessac dataset as research-only. See the [voice commercial-use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) and [voice licensing notes](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md).
 
 Install Piper locally (free, no subscription):
 
 ```bash
 python -m pip install -e ".[narration]"
-python -m piper_tts.download_voices en_US-mike-medium --data-dir models/piper
+python -m piper_tts.download_voices en_US-joe-medium --data-dir models/piper
 ```
 
-Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` section identifies the current CC0 `rdh` base before using it. The model weights are ignored by Git and should not be committed. The CLI uses `python -m piper_tts` with the model at `models/piper/en_US-mike-medium.onnx`.
+Keep the downloaded `MODEL_CARD` beside the model and verify its `Training` section identifies the current CC0 `rdh` base before using it. The model weights are ignored by Git and should not be committed. The CLI uses `python -m piper_tts` with the model at `models/piper/en_US-joe-medium.onnx`.
 
 ## Planned implementation sequence
 
