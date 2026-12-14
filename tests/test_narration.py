@@ -30,7 +30,7 @@ def test_invokes_piper_and_validates_output(tmp_path: Path, monkeypatch):
     monkeypatch.setattr("video_factory.narration.shutil.which", lambda _: "/usr/bin/piper")
 
     def fake_run(command, **kwargs):
-        output = Path(command[command.index("--output_file") + 1])
+        output = Path(command[command.index("-f") + 1])
         output.write_bytes(b"RIFF" + b"\0" * 48)
         assert kwargs["input"] == "Hello world\n"
         return subprocess.CompletedProcess(command, 0, "", "")
@@ -46,7 +46,7 @@ def test_piper_failure_removes_partial_output(tmp_path: Path, monkeypatch):
     monkeypatch.setattr("video_factory.narration.shutil.which", lambda _: "/usr/bin/piper")
 
     def fake_run(command, **kwargs):
-        output = Path(command[command.index("--output_file") + 1])
+        output = Path(command[command.index("-f") + 1])
         output.write_bytes(b"partial")
         return subprocess.CompletedProcess(command, 1, "", "bad model")
 
