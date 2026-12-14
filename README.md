@@ -64,7 +64,7 @@ The example config deliberately leaves all external integrations disabled. Do no
 
 ## English narration setup (Piper)
 
-The default voice is `en_US-joe-medium` (US English). Piper's current commercial-use reference lists this voice as CC0, and the current upstream model card identifies its training base as rdh (CC0). We fetch and retain that model card during setup so the exact model provenance can be checked. Do not use `en_US-lessac-medium` for monetized content; Piper documents its Lessac dataset as research-only. See the [voice commercial-use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) and [voice licensing notes](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md).
+The default voice is `en_US-joe-medium` (US English). Piper's current commercial-use reference lists this voice as CC0, and the current upstream model card identifies its training base as rdh (CC0). The production workflow now fetches and retains the model card, and stops unless that downloaded card says the dataset is CC0 and the model was fine-tuned from the rdh base. Do not use `en_US-lessac-medium` for monetized content; Piper documents its Lessac dataset as research-only. See the [voice commercial-use list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) and [voice licensing notes](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md).
 
 Install Piper locally (free, no subscription):
 
