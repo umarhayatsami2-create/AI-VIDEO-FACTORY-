@@ -32,9 +32,14 @@ def synthesize_speech(
     if output_path.suffix.lower() != ".wav":
         raise ValueError("Piper output must use a .wav extension")
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    invocation = [
+        command_path, *executable_parts[1:], "-m", str(model_path),
+        "-f", str(output_path),
+    ]
+    module_mode = "-m" in executable_parts and "piper_tts" in executable_parts
     result = subprocess.run(
-        [command_path, *executable_parts[1:], "-m", str(model_path), "-f", str(output_path)],
-        input=clean_text + "\n",
+        invocation + (["--", clean_text] if module_mode else []),
+        input=None if module_mode else clean_text + "\n",
         text=True,
         capture_output=True,
         check=False,
