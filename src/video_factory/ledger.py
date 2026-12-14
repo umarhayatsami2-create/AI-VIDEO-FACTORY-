@@ -110,6 +110,27 @@ class Ledger:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def has_script_for_source(self, source_url: str) -> bool:
+        """Return whether this source already has a saved draft or reviewed script."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT 1 FROM scripts WHERE source_url = ? LIMIT 1", (source_url,)
+            ).fetchone()
+        return row is not None
+
+    def pending_scripts(self, limit: int = 50) -> list[dict[str, str | int]]:
+        """List scripts awaiting human review, oldest first."""
+        if not 1 <= limit <= 500:
+            raise ValueError("limit must be between 1 and 500")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT script_id, title, source_url, status, created_at
+                   FROM scripts WHERE status = 'pending_review'
+                   ORDER BY created_at ASC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def save_script_draft(self, title: str, source_url: str, content: str) -> int:
         if not title.strip() or not source_url.startswith("https://") or not content.strip():
             raise ValueError("A title, HTTPS source URL, and non-empty script are required")
