@@ -10,6 +10,8 @@ from pathlib import Path
 from video_factory.config import ConfigError, load_config
 from video_factory.ledger import Ledger
 from video_factory.research import discover_topics
+from video_factory.script_brief import render_script_brief
+from video_factory.sources import fetch_source
 
 
 def _check_command(name: str) -> str:
@@ -115,6 +117,21 @@ def research(config_path: Path, database: Path) -> int:
     return 0
 
 
+def brief(source_url: str, output: Path) -> int:
+    """Create a research-only script brief from a captured HTTPS source page."""
+    try:
+        packet = fetch_source(source_url)
+        content = render_script_brief(packet)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(content, encoding="utf-8")
+    except Exception as exc:
+        print(f"Could not create brief: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(f"Research brief saved: {output}")
+    print("Status: research only; factual claims are unverified and require human review.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="video-factory")
     parser.add_argument(
@@ -133,6 +150,9 @@ def main() -> int:
     subparsers.add_parser("doctor", help="Check local tools and configuration.")
     subparsers.add_parser("plan", help="Print the daily production plan.")
     subparsers.add_parser("research", help="Discover fresh candidate topics from RSS feeds.")
+    brief_parser = subparsers.add_parser("brief", help="Create a source-backed, unverified script brief.")
+    brief_parser.add_argument("--url", required=True, help="HTTPS article URL.")
+    brief_parser.add_argument("--output", type=Path, default=Path("output/research-brief.md"))
     args = parser.parse_args()
 
     if args.command == "doctor":
@@ -141,6 +161,8 @@ def main() -> int:
         return plan(args.config)
     if args.command == "research":
         return research(args.config, args.database)
+    if args.command == "brief":
+        return brief(args.url, args.output)
     return 2
 
 
